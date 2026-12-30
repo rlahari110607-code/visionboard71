@@ -1,0 +1,272 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLang(lang) {
+      return lang in ['en', 'te', 'hi', 'ta'];
+    }
+
+    function isValidTheme(theme) {
+      return theme in ['light', 'dark'];
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'preferredLanguage', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'avatarUrl', 'preferredLanguage', 'theme', 'dailyAffirmation', 'notificationPrefs', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.fullName is string && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 600))
+        && isValidLang(data.preferredLanguage)
+        && isValidTheme(data.theme)
+        && (!('dailyAffirmation' in data) || (data.dailyAffirmation is string && data.dailyAffirmation.size() <= 300))
+        && (!('notificationPrefs' in data) || data.notificationPrefs is map)
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidBoard(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'background', 'isPublic', 'elements', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'description', 'templateId', 'background', 'texture', 'coverImage', 'isPublic', 'elements', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && (!('templateId' in data) || (data.templateId is string && data.templateId.size() <= 80))
+        && data.background is string && data.background.size() <= 120
+        && (!('texture' in data) || data.texture in ['none', 'dots', 'grid'])
+        && (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 500))
+        && data.isPublic is bool
+        && data.elements is list && data.elements.size() <= 60
+        && (data.elements.size() == 0 || data.elements[0] is map)
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidAsset(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'mimeType', 'dataUrl', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'mimeType', 'dataUrl', 'createdAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && data.name is string && data.name.size() <= 120
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.dataUrl is string && data.dataUrl.size() > 0 && data.dataUrl.size() <= 280000
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidGoal(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'category', 'priority', 'status', 'progress', 'startDate', 'deadline', 'milestones', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'boardId', 'title', 'description', 'category', 'imageUrl', 'priority', 'status', 'progress', 'startDate', 'deadline', 'notes', 'milestones', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && (!('boardId' in data) || (data.boardId is string && data.boardId.size() <= 128))
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1500))
+        && data.category is string && data.category.size() <= 60
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 600))
+        && data.priority in ['low', 'medium', 'high']
+        && data.status in ['not_started', 'in_progress', 'completed', 'on_hold']
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.startDate is string && data.startDate.size() <= 32
+        && data.deadline is string && data.deadline.size() <= 32
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.milestones is list && data.milestones.size() <= 30
+        && (data.milestones.size() == 0 || data.milestones[0] is map)
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'reminderDate', 'reminderTime', 'frequency', 'notificationType', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'goalId', 'title', 'message', 'reminderDate', 'reminderTime', 'frequency', 'notificationType', 'isActive', 'lastTriggeredKey', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 128))
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+        && (!('message' in data) || (data.message is string && data.message.size() <= 500))
+        && data.reminderDate is string && data.reminderDate.size() <= 32
+        && data.reminderTime is string && data.reminderTime.size() <= 16
+        && data.frequency in ['once', 'daily', 'weekly', 'custom']
+        && data.notificationType in ['in_app', 'push', 'email']
+        && data.isActive is bool
+        && (!('lastTriggeredKey' in data) || (data.lastTriggeredKey is string && data.lastTriggeredKey.size() <= 64))
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'message', 'type', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'message', 'type', 'isRead', 'relatedId', 'createdAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && data.title is string && data.title.size() <= 140
+        && data.message is string && data.message.size() <= 500
+        && data.type in ['reminder', 'deadline', 'milestone', 'achievement', 'system']
+        && data.isRead is bool
+        && (!('relatedId' in data) || (data.relatedId is string && data.relatedId.size() <= 128))
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidQuote(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'text', 'kind', 'isFavorite', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'text', 'author', 'kind', 'isFavorite', 'createdAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 600
+        && (!('author' in data) || (data.author is string && data.author.size() <= 100))
+        && data.kind in ['quote', 'affirmation', 'note', 'checkin']
+        && data.isFavorite is bool
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidActivity(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'activityType', 'description', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'activityType', 'description', 'createdAt'])
+        && data.id is string && isValidId(data.id)
+        && data.userId == userId
+        && data.activityType is string && data.activityType.size() <= 60
+        && data.description is string && data.description.size() <= 300
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidPublicBoard(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'background', 'elements', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'title', 'description', 'background', 'texture', 'elements', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && data.background is string && data.background.size() <= 120
+        && (!('texture' in data) || data.texture in ['none', 'dots', 'grid'])
+        && data.elements is list && data.elements.size() <= 60
+        && (data.elements.size() == 0 || data.elements[0] is map)
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    // Private User Profile (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId) && isValidProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'preferredLanguage', 'theme', 'dailyAffirmation', 'notificationPrefs', 'updatedAt']);
+      allow delete: if false;
+
+      match /boards/{boardId} {
+        allow get: if isValidId(boardId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(boardId) && isVerified() && isOwner(userId) && isValidBoard(incoming(), userId);
+        allow update: if isValidId(boardId) && isVerified() && isOwner(userId)
+          && isValidBoard(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'background', 'texture', 'coverImage', 'isPublic', 'elements', 'updatedAt']);
+        allow delete: if isValidId(boardId) && isVerified() && isOwner(userId);
+      }
+
+      match /assets/{assetId} {
+        allow get: if isValidId(assetId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(assetId) && isVerified() && isOwner(userId) && isValidAsset(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(assetId) && isVerified() && isOwner(userId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isValidId(goalId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(goalId) && isVerified() && isOwner(userId) && isValidGoal(incoming(), userId);
+        allow update: if isValidId(goalId) && isVerified() && isOwner(userId)
+          && isValidGoal(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['boardId', 'title', 'description', 'category', 'imageUrl', 'priority', 'status', 'progress', 'startDate', 'deadline', 'notes', 'milestones', 'updatedAt']);
+        allow delete: if isValidId(goalId) && isVerified() && isOwner(userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isValidId(reminderId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(reminderId) && isVerified() && isOwner(userId) && isValidReminder(incoming(), userId);
+        allow update: if isValidId(reminderId) && isVerified() && isOwner(userId)
+          && isValidReminder(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['goalId', 'title', 'message', 'reminderDate', 'reminderTime', 'frequency', 'notificationType', 'isActive', 'lastTriggeredKey', 'updatedAt']);
+        allow delete: if isValidId(reminderId) && isVerified() && isOwner(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(notificationId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(notificationId) && isVerified() && isOwner(userId) && isValidNotification(incoming(), userId);
+        allow update: if isValidId(notificationId) && isVerified() && isOwner(userId)
+          && isValidNotification(incoming(), userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+        allow delete: if isValidId(notificationId) && isVerified() && isOwner(userId);
+      }
+
+      match /quotes/{quoteId} {
+        allow get: if isValidId(quoteId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(quoteId) && isVerified() && isOwner(userId) && isValidQuote(incoming(), userId);
+        allow update: if isValidId(quoteId) && isVerified() && isOwner(userId)
+          && isValidQuote(incoming(), userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite']);
+        allow delete: if isValidId(quoteId) && isVerified() && isOwner(userId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(activityId) && isVerified() && isOwner(userId) && isValidActivity(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(activityId) && isVerified() && isOwner(userId);
+      }
+    }
+
+    // Sanitized public snapshots of explicitly shared vision boards (no PII, no list scraping)
+    match /publicBoards/{boardId} {
+      allow get: if isValidId(boardId);
+      allow list: if false;
+      allow create: if isValidId(boardId) && isVerified() && isValidPublicBoard(incoming());
+      allow update: if isValidId(boardId) && isVerified()
+        && existing().ownerUid == request.auth.uid
+        && isValidPublicBoard(incoming())
+        && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isValidId(boardId) && isVerified() && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

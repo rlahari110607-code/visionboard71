@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account preferences and profile metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "avatarUrl": { "type": "string", "maxLength": 600 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "te", "hi", "ta"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "dailyAffirmation": { "type": "string", "maxLength": 300 },
+        "notificationPrefs": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "preferredLanguage", "theme", "createdAt", "updatedAt"]
+    },
+    "VisionBoard": {
+      "title": "VisionBoard",
+      "description": "A user's personalized interactive vision board.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "templateId": { "type": "string", "maxLength": 80 },
+        "background": { "type": "string", "maxLength": 120 },
+        "texture": { "type": "string", "enum": ["none", "dots", "grid"] },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "isPublic": { "type": "boolean" },
+        "elements": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "background", "isPublic", "elements", "createdAt", "updatedAt"]
+    },
+    "BoardAsset": {
+      "title": "BoardAsset",
+      "description": "Compressed image uploaded by the user for vision boards.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "dataUrl": { "type": "string", "maxLength": 280000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mimeType", "dataUrl", "createdAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Actionable personal goal with timeline, status, and milestones.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "boardId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "category": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed", "on_hold"] },
+        "progress": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "deadline": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "milestones": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "priority", "status", "progress", "startDate", "deadline", "milestones", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Scheduled goal or progress check-in reminder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "goalId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 500 },
+        "reminderDate": { "type": "string", "maxLength": 32 },
+        "reminderTime": { "type": "string", "maxLength": 16 },
+        "frequency": { "type": "string", "enum": ["once", "daily", "weekly", "custom"] },
+        "notificationType": { "type": "string", "enum": ["in_app", "push", "email"] },
+        "isActive": { "type": "boolean" },
+        "lastTriggeredKey": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "reminderDate", "reminderTime", "frequency", "notificationType", "isActive", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Persistent user notification record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "enum": ["reminder", "deadline", "milestone", "achievement", "system"] },
+        "isRead": { "type": "boolean" },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "type", "isRead", "createdAt"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Saved motivational quote, affirmation, note, or daily check-in.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "author": { "type": "string", "maxLength": 100 },
+        "kind": { "type": "string", "enum": ["quote", "affirmation", "note", "checkin"] },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "kind", "isFavorite", "createdAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Recent user action feed item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "activityType": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "activityType", "description", "createdAt"]
+    },
+    "PublicBoard": {
+      "title": "PublicBoard",
+      "description": "Sanitized public snapshot of a shared vision board (no PII).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "background": { "type": "string", "maxLength": 120 },
+        "texture": { "type": "string", "enum": ["none", "dots", "grid"] },
+        "elements": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "title", "background", "elements", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and language/theme preferences."
+    },
+    "/users/{userId}/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/VisionBoard" },
+      "description": "User's private vision boards and layout elements."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/BoardAsset" },
+      "description": "User-uploaded compressed vision board images."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "User's goals and embedded milestones."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "User's scheduled reminders."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User's notification history."
+    },
+    "/users/{userId}/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "User's saved quotes, affirmations, notes, and daily check-ins."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "User's recent activity log."
+    },
+    "/publicBoards/{boardId}": {
+      "schema": { "$ref": "#/entities/PublicBoard" },
+      "description": "Sanitized public snapshot when a user explicitly shares a board."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "DREAVIQUE",
+  "description": "Visualize your dreams, design interactive vision boards, manage goals and milestones, track progress analytics, and stay motivated in English, Telugu, Hindi, and Tamil.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
